@@ -5,7 +5,7 @@ import type { Task } from "@/components/TaskForm";
 import { createBrowserClient } from "@/lib/supabase/client";
 
 const TASK_COLUMNS =
-  "id, sprint_id, title, description, status, due_date, assignees, priority, tags, story_points, carried_from_task_id";
+  "id, sprint_id, title, description, status, due_date, assignees, priority, tags, story_points, origin_sprint_id, carried_from_task_id";
 
 export type TaskChange = {
   eventType: "INSERT" | "UPDATE" | "DELETE";
@@ -49,37 +49,74 @@ export function useTasksLive(sprintId: string): LiveTasks {
     let active = true;
     // Non-null while a snapshot load is in flight: events go here and are replayed over the snapshot.
     let buffer: TaskChange[] | null = null;
-    const channel = supabase
-      .channel(`tasks:${sprintId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "tasks", filter: `sprint_id=eq.${sprintId}` },
-        (payload) => {
+    let channel: ReturnType<typeof supabase.channel> | undefined;
+    let moves: ReturnType<typeof supabase.channel> | undefined;
+    // Load the session token into Realtime before joining. Otherwise the join can go out with only the
+    // publishable key (anon role): RLS then hides INSERT and UPDATE events and only DELETEs arrive.
+    supabase.realtime.setAuth().then(() => {
+      if (!active) return;
+      channel = supabase
+        .channel(`tasks:${sprintId}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "tasks", filter: `sprint_id=eq.${sprintId}` },
+          (payload) => {
+            const change = payload as unknown as TaskChange;
+            if (buffer) buffer.push(change);
+            else setTasks((prev) => mergeTaskChange(prev, sprintId, change));
+          },
+        )
+        // A filtered listener cannot see a task moved OUT of this sprint (the filter checks the new row),
+        // so listen to every UPDATE and keep only the moves out. RLS still limits updates to the user.
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "tasks" },
+          (payload) => {
+            const change = payload as unknown as TaskChange;
+            if (change.new.sprint_id === sprintId) return;
+            if (buffer) buffer.push(change);
+            else setTasks((prev) => mergeTaskChange(prev, sprintId, change));
+          },
+        )
+        .subscribe(async (s) => {
+          if (!active) return;
+          setStatus(s);
+          if (s !== "SUBSCRIBED") return;
+          // Load the snapshot after subscribing, so later edits are not missed; also resyncs after a reconnect.
+          const pending: TaskChange[] = [];
+          buffer = pending;
+          const { data, error } = await supabase.from("tasks").select(TASK_COLUMNS).eq("sprint_id", sprintId);
+          const latest = buffer === pending;
+          if (latest) buffer = null;
+          if (!active || !latest) return;
+          if (error) {
+            setStatus("CHANNEL_ERROR");
+            // Keep the buffered edits on top of what we already had rather than dropping them.
+            setTasks((prev) => replayChanges(prev, sprintId, pending));
+          } else setTasks(replayChanges(data as Task[], sprintId, pending));
+        });
+      // Separate channel, joined after the auth token is set. A filtered listener cannot see a task moved OUT
+      // of this sprint (the filter checks the new row), and DELETE payloads carry only the id, so DELETE is not
+      // filtered. The client removes by id. RLS still gates UPDATE; DELETE ids of other users' tasks are visible.
+      moves = supabase
+        .channel(`tasks-out:${sprintId}`)
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "tasks" }, (payload) => {
+          const change = payload as unknown as TaskChange;
+          if (change.new.sprint_id === sprintId) return;
+          if (buffer) buffer.push(change);
+          else setTasks((prev) => mergeTaskChange(prev, sprintId, change));
+        })
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "tasks" }, (payload) => {
           const change = payload as unknown as TaskChange;
           if (buffer) buffer.push(change);
           else setTasks((prev) => mergeTaskChange(prev, sprintId, change));
-        },
-      )
-      .subscribe(async (s) => {
-        if (!active) return;
-        setStatus(s);
-        if (s !== "SUBSCRIBED") return;
-        // Load the snapshot after subscribing, so later edits are not missed; also resyncs after a reconnect.
-        const pending: TaskChange[] = [];
-        buffer = pending;
-        const { data, error } = await supabase.from("tasks").select(TASK_COLUMNS).eq("sprint_id", sprintId);
-        const latest = buffer === pending;
-        if (latest) buffer = null;
-        if (!active || !latest) return;
-        if (error) {
-          setStatus("CHANNEL_ERROR");
-          // Keep the buffered edits on top of what we already had rather than dropping them.
-          setTasks((prev) => replayChanges(prev, sprintId, pending));
-        } else setTasks(replayChanges(data as Task[], sprintId, pending));
-      });
+        })
+        .subscribe();
+    });
     return () => {
       active = false;
-      supabase.removeChannel(channel);
+      if (channel) supabase.removeChannel(channel);
+      if (moves) supabase.removeChannel(moves);
     };
   }, [sprintId]);
 

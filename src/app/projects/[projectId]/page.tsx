@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { SprintBoard, SprintDnd } from "@/components/SprintBoard";
 import { SprintForm } from "@/components/SprintForm";
 import { createServerClient } from "@/lib/supabase/server";
 
@@ -25,11 +26,12 @@ async function ProjectDetail({ params }: { params: Promise<{ projectId: string }
     supabase.from("projects").select("id, name").eq("id", projectId).maybeSingle(),
     supabase
       .from("sprints")
-      .select("id, name, start_date, end_date")
+      .select("id, name, start_date, end_date, carried_over_at")
       .eq("project_id", projectId)
       .order("start_date"),
   ]);
   if (!project) notFound();
+  const sprintNames = Object.fromEntries((sprints ?? []).map((s) => [s.id, s.name]));
 
   return (
     <>
@@ -43,13 +45,11 @@ async function ProjectDetail({ params }: { params: Promise<{ projectId: string }
         ) : sprints.length === 0 ? (
           <p>No sprints yet.</p>
         ) : (
-          <ul className="flex flex-col gap-1">
+          <SprintDnd>
             {sprints.map((s) => (
-              <li key={s.id}>
-                {s.name}: {s.start_date} to {s.end_date}
-              </li>
+              <SprintBoard key={s.id} sprint={s} sprintNames={sprintNames} />
             ))}
-          </ul>
+          </SprintDnd>
         )}
       </section>
       <SprintForm projectId={project.id} />

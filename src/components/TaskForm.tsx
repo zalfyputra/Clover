@@ -15,6 +15,7 @@ export type Task = {
   priority: string | null;
   tags: string[];
   story_points: number;
+  origin_sprint_id: string | null;
   carried_from_task_id: string | null;
 };
 

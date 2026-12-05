@@ -17,6 +17,7 @@ const task = (id: string, title: string, sprint_id = "s1"): Task => ({
   priority: null,
   tags: [],
   story_points: 1,
+  origin_sprint_id: sprint_id,
   carried_from_task_id: null,
 });
 

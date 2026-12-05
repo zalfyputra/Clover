@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { createServerClient, getUser } from "@/lib/supabase/server";
 import {
+  moveTaskInput,
   taskFields,
   taskInput,
   type Result,
@@ -53,6 +54,53 @@ export async function updateTask(id: string, input: TaskFields): Promise<Result>
     .select("id");
   if (error) return { ok: false, error: error.message };
   if (!data?.length) return { ok: false, error: "Task not found" };
+
+  refresh();
+  return { ok: true };
+}
+
+// Moves a task to another sprint of the same project. Only sprint_id changes; origin and chain links stay.
+export async function moveTask(id: string, sprintId: string): Promise<Result> {
+  const user = await getUser();
+  if (!user) return { ok: false, error: "Not signed in" };
+
+  const parsed = moveTaskInput.safeParse({ id, sprintId });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+
+  const supabase = await createServerClient();
+  const { data: task, error: taskError } = await supabase
+    .from("tasks")
+    .select("sprint_id")
+    .eq("id", parsed.data.id)
+    .eq("owner_id", user.id)
+    .maybeSingle();
+  if (taskError) return { ok: false, error: taskError.message };
+  if (!task) return { ok: false, error: "Task not found" };
+  if (task.sprint_id === parsed.data.sprintId) return { ok: true };
+
+  const { data: sprints, error: sprintError } = await supabase
+    .from("sprints")
+    .select("id, project_id")
+    .in("id", [task.sprint_id, parsed.data.sprintId])
+    .eq("owner_id", user.id);
+  if (sprintError) return { ok: false, error: sprintError.message };
+  const from = sprints.find((s) => s.id === task.sprint_id);
+  const to = sprints.find((s) => s.id === parsed.data.sprintId);
+  if (!to) return { ok: false, error: "Sprint not found" };
+  if (from?.project_id !== to.project_id) {
+    return { ok: false, error: "Tasks can only move to a sprint in the same project." };
+  }
+
+  // Matching the checked sprint_id makes the project check hold even if the task moved meanwhile.
+  const { data, error } = await supabase
+    .from("tasks")
+    .update({ sprint_id: parsed.data.sprintId })
+    .eq("id", parsed.data.id)
+    .eq("owner_id", user.id)
+    .eq("sprint_id", task.sprint_id)
+    .select("id");
+  if (error) return { ok: false, error: error.message };
+  if (!data?.length) return { ok: false, error: "Task changed meanwhile. Try again." };
 
   refresh();
   return { ok: true };

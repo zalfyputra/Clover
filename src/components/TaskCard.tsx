@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraggable } from "@dnd-kit/core";
 import { useState } from "react";
 import { deleteTask } from "@/app/actions/tasks";
 import { TaskForm, type Task } from "@/components/TaskForm";
@@ -12,9 +13,14 @@ const STATUS: Record<Task["status"], { label: string; dot: string }> = {
   cancelled: { label: "Cancelled", dot: "bg-red-500" },
 };
 
-export function TaskCard({ task }: { task: Task }) {
+// origin is the origin sprint's name, shown when the task now sits in another sprint.
+export function TaskCard({ task, origin }: { task: Task; origin?: string }) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: task.id,
+    data: { sprintId: task.sprint_id },
+  });
 
   async function remove() {
     if (!confirm(`Delete "${task.title}"?`)) return;
@@ -23,7 +29,11 @@ export function TaskCard({ task }: { task: Task }) {
   }
 
   return (
-    <article className="flex flex-col gap-2 rounded border p-3">
+    <article
+      ref={setNodeRef}
+      style={transform ? { transform: `translate(${transform.x}px, ${transform.y}px)` } : undefined}
+      className={`flex flex-col gap-2 rounded border bg-background p-3 ${isDragging ? "relative z-10 shadow-lg" : ""}`}
+    >
       {editing ? (
         <TaskForm task={task} onDone={() => setEditing(false)} />
       ) : (
@@ -37,6 +47,7 @@ export function TaskCard({ task }: { task: Task }) {
             {STATUS[task.status].label} · {task.story_points} pts
             {task.due_date && ` · due ${task.due_date}`}
           </p>
+          {origin && <p className="text-sm text-muted">Origin: {origin}</p>}
         </>
       )}
       {error && (
@@ -45,6 +56,15 @@ export function TaskCard({ task }: { task: Task }) {
         </p>
       )}
       <div className="flex gap-2">
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          aria-label={`Drag ${task.title}`}
+          className="cursor-grab touch-none rounded border px-3 py-1"
+        >
+          Move
+        </button>
         <button type="button" onClick={() => setEditing(!editing)} className="rounded border px-3 py-1">
           {editing ? "Cancel" : "Edit"}
         </button>

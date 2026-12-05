@@ -47,3 +47,7 @@ next-env.d.ts
 
 # Agent instructions
 AGENTS.md
+
+# Playwright output
+/test-results/
+/playwright-report/
