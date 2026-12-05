@@ -34,7 +34,7 @@ export const taskFields = z.object({
 
 export const taskInput = taskFields.extend({ sprint_id: z.uuid() });
 
-export type Result = { ok: true } | { ok: false; error: string };
+export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
 export type ProjectInput = z.infer<typeof projectInput>;
 export type SprintInput = z.infer<typeof sprintInput>;
