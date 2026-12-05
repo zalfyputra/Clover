@@ -41,3 +41,9 @@ yarn-error.log*
 next-env.d.ts
 
 !.env.example
+
+# Local design docs
+/docs/
+
+# Agent instructions
+AGENTS.md
