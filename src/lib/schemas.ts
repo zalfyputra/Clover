@@ -17,7 +17,26 @@ export const sprintInput = z
     path: ["end_date"],
   });
 
+const optionalDate = z.iso.date().nullable().default(null);
+
+// Fields a user may edit. owner_id, sprint_id, origin_sprint_id and carried_from_task_id are set server-side only.
+export const taskFields = z.object({
+  title: z.string().trim().min(1, "Title is required").max(500),
+  description: z.string().max(10000).nullable().default(null),
+  status: z.enum(["todo", "in_progress", "done", "cancelled"]).default("todo"),
+  due_date: optionalDate,
+  assignees: z.array(z.string().trim().min(1).max(200)).default([]),
+  priority: z.string().trim().max(50).nullable().default(null),
+  tags: z.array(z.string().trim().min(1).max(100)).default([]),
+  // numeric(4,1) in the DB.
+  story_points: z.number().min(0).max(999.9).default(0),
+});
+
+export const taskInput = taskFields.extend({ sprint_id: z.uuid() });
+
 export type Result = { ok: true } | { ok: false; error: string };
 
 export type ProjectInput = z.infer<typeof projectInput>;
 export type SprintInput = z.infer<typeof sprintInput>;
+export type TaskFields = z.output<typeof taskFields>;
+export type TaskInput = z.input<typeof taskInput>;
