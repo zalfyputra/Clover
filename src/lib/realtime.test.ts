@@ -1,0 +1,46 @@
+import { describe, expect, it, vi } from "vitest";
+
+// Mock the Supabase client boundary so importing the hook module never opens a socket.
+vi.mock("@/lib/supabase/client", () => ({ createBrowserClient: vi.fn() }));
+
+import { mergeTaskChange } from "@/lib/realtime";
+import type { Task } from "@/components/TaskForm";
+
+const task = (id: string, title: string, sprint_id = "s1"): Task => ({
+  id,
+  sprint_id,
+  title,
+  description: null,
+  status: "todo",
+  due_date: null,
+  assignees: [],
+  priority: null,
+  tags: [],
+  story_points: 1,
+  carried_from_task_id: null,
+});
+
+describe("mergeTaskChange", () => {
+  const a = task("a", "A");
+  const b = task("b", "B");
+
+  it("replaces the matching task on UPDATE", () => {
+    const next = mergeTaskChange([a, b], "s1", { eventType: "UPDATE", new: { ...a, title: "A2" }, old: { id: "a" } });
+    expect(next).toEqual([{ ...a, title: "A2" }, b]);
+  });
+
+  it("appends on INSERT and ignores a duplicate id", () => {
+    const c = task("c", "C");
+    expect(mergeTaskChange([a], "s1", { eventType: "INSERT", new: c, old: {} })).toEqual([a, c]);
+    expect(mergeTaskChange([a], "s1", { eventType: "INSERT", new: a, old: {} })).toEqual([a]);
+  });
+
+  it("removes by id on DELETE", () => {
+    expect(mergeTaskChange([a, b], "s1", { eventType: "DELETE", new: {}, old: { id: "a" } })).toEqual([b]);
+  });
+
+  it("drops a task moved to another sprint", () => {
+    const moved = { ...a, sprint_id: "s2" };
+    expect(mergeTaskChange([a, b], "s1", { eventType: "UPDATE", new: moved, old: { id: "a" } })).toEqual([b]);
+  });
+});
