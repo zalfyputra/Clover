@@ -111,7 +111,7 @@ export function TaskForm({
         />
       </label>
       {error && (
-        <p role="alert" className="text-red-600">
+        <p role="alert" className="text-red-400">
           {error}
         </p>
       )}
