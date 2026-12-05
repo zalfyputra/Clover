@@ -9,7 +9,7 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import { createContext, useContext, useId, useState } from "react";
+import { useId, useState } from "react";
 import { moveTask } from "@/app/actions/tasks";
 import { CarryOverButton } from "@/components/CarryOverButton";
 import { TaskCard } from "@/components/TaskCard";
@@ -24,15 +24,10 @@ export type BoardSprint = {
   carried_over_at: string | null;
 };
 
-// Task id -> sprint id for moves made here. The source board's channel filters on sprint_id, so it never
-// receives the UPDATE that moves a task out; boards hide tasks this map places elsewhere.
-const MovedTasks = createContext<Record<string, string>>({});
-
 // Wraps boards so tasks can be dragged between them. The server rejects moves across projects.
 export function SprintDnd({ children }: { children: React.ReactNode }) {
   const id = useId();
   const [error, setError] = useState<string | null>(null);
-  const [moved, setMoved] = useState<Record<string, string>>({});
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor),
@@ -42,7 +37,6 @@ export function SprintDnd({ children }: { children: React.ReactNode }) {
     if (!over || active.data.current?.sprintId === over.id) return;
     const result = await moveTask(String(active.id), String(over.id));
     setError(result.ok ? null : result.error);
-    if (result.ok) setMoved((m) => ({ ...m, [active.id]: String(over.id) }));
   }
 
   return (
@@ -52,7 +46,7 @@ export function SprintDnd({ children }: { children: React.ReactNode }) {
           {error}
         </p>
       )}
-      <MovedTasks.Provider value={moved}>{children}</MovedTasks.Provider>
+      {children}
     </DndContext>
   );
 }
@@ -68,9 +62,7 @@ export function SprintBoard({
   projectName?: string;
   sprintNames: Record<string, string>;
 }) {
-  const moved = useContext(MovedTasks);
-  const live = useTasksLive(sprint.id);
-  const tasks = live.filter((t) => (moved[t.id] ?? sprint.id) === sprint.id);
+  const tasks = useTasksLive(sprint.id);
   const { setNodeRef, isOver } = useDroppable({ id: sprint.id });
 
   return (
@@ -87,7 +79,7 @@ export function SprintBoard({
         </p>
         <CarryOverButton sprintId={sprint.id} carried={sprint.carried_over_at !== null} />
       </header>
-      {live.offline && (
+      {tasks.offline && (
         <p role="status" className="rounded border border-amber-700 bg-amber-950 px-3 py-2 text-sm text-amber-200">
           Offline: live updates paused. Changes may be out of date.
         </p>

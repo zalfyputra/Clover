@@ -66,18 +66,6 @@ export function useTasksLive(sprintId: string): LiveTasks {
             else setTasks((prev) => mergeTaskChange(prev, sprintId, change));
           },
         )
-        // A filtered listener cannot see a task moved OUT of this sprint (the filter checks the new row),
-        // so listen to every UPDATE and keep only the moves out. RLS still limits updates to the user.
-        .on(
-          "postgres_changes",
-          { event: "UPDATE", schema: "public", table: "tasks" },
-          (payload) => {
-            const change = payload as unknown as TaskChange;
-            if (change.new.sprint_id === sprintId) return;
-            if (buffer) buffer.push(change);
-            else setTasks((prev) => mergeTaskChange(prev, sprintId, change));
-          },
-        )
         .subscribe(async (s) => {
           if (!active) return;
           setStatus(s);
@@ -111,7 +99,10 @@ export function useTasksLive(sprintId: string): LiveTasks {
           if (buffer) buffer.push(change);
           else setTasks((prev) => mergeTaskChange(prev, sprintId, change));
         })
-        .subscribe();
+        .subscribe((s) => {
+          // Moves out and deletes ride this channel; if it fails, show the banner.
+          if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") setStatus(s);
+        });
     });
     return () => {
       active = false;
