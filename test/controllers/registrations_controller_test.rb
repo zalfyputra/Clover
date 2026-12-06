@@ -17,13 +17,20 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "p", "Signed in as new@example.com"
   end
 
-  test "create rejects mismatched confirmation and taken email" do
+  test "create rejects mismatched confirmation" do
     assert_no_difference "User.count" do
       post registration_path, params: { user: { email_address: "new@example.com", password: "secret123", password_confirmation: "other" } }
-      assert_response :unprocessable_entity
-      post registration_path, params: { user: { email_address: "ONE@example.com", password: "secret123", password_confirmation: "secret123" } }
-      assert_response :unprocessable_entity
     end
+    assert_response :unprocessable_entity
+    assert_select "div", /Password confirmation doesn't match/
+  end
+
+  test "create rejects taken email" do
+    assert_no_difference "User.count" do
+      post registration_path, params: { user: { email_address: "ONE@example.com", password: "secret123", password_confirmation: "secret123" } }
+    end
+    assert_response :unprocessable_entity
+    assert_select "div", /Email address has already been taken/
   end
 
   test "signed-in user is redirected away from sign-up" do
