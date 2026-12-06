@@ -1,5 +1,5 @@
 class TasksController < ApplicationController
-  before_action :set_task, only: [ :update, :destroy ]
+  before_action :set_task, only: [ :update, :destroy, :move ]
 
   def create
     @sprint = Current.user.sprints.find(params[:sprint_id])
@@ -37,6 +37,14 @@ class TasksController < ApplicationController
       format.turbo_stream { render turbo_stream: turbo_stream.remove(@task) }
       format.html { redirect_to @project, status: :see_other }
     end
+  end
+
+  def move
+    target = Current.user.sprints.find(params[:sprint_id])
+    return head :unprocessable_entity if target.project_id != @project.id
+
+    @task.update!(sprint: target)
+    head :ok
   end
 
   private

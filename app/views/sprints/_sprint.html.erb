@@ -3,7 +3,7 @@
   <strong><%= sprint.name %></strong> (<%= sprint.start_date %> to <%= sprint.end_date %>)
   <%= render "sprints/form", sprint: sprint %>
   <%= button_to "Delete sprint", sprint_path(sprint), method: :delete, form: { data: { turbo_confirm: "Delete this sprint?" } } %>
-  <%= tag.ul id: dom_id(sprint, :tasks) do %>
+  <%= tag.ul id: dom_id(sprint, :tasks), data: { controller: "sortable", sortable_sprint_id_value: sprint.id } do %>
     <%= render sprint.tasks.order(:created_at) %>
   <% end %>
   <%= render "tasks/form", sprint: sprint, task: Task.new %>

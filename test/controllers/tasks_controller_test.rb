@@ -93,4 +93,28 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
     end
     assert_response :not_found
   end
+
+  test "move to a sprint in the same project" do
+    target = Sprint.create!(user: @user, project: @project, name: "Sprint 2",
+                            start_date: Date.parse("2026-12-21"), end_date: Date.parse("2026-12-31"))
+    patch move_task_path(@task), params: { sprint_id: target.id }, as: :json
+    assert_response :ok
+    assert_equal target.id, @task.reload.sprint_id
+  end
+
+  test "move to another user's sprint returns 404" do
+    target = other_users_task.sprint
+    patch move_task_path(@task), params: { sprint_id: target.id }, as: :json
+    assert_response :not_found
+    assert_equal @sprint.id, @task.reload.sprint_id
+  end
+
+  test "move to a sprint in another of the user's projects returns 422" do
+    project = Project.create!(user: @user, name: "Other project")
+    target = Sprint.create!(user: @user, project: project, name: "Elsewhere",
+                            start_date: Date.parse("2026-12-10"), end_date: Date.parse("2026-12-20"))
+    patch move_task_path(@task), params: { sprint_id: target.id }, as: :json
+    assert_response :unprocessable_entity
+    assert_equal @sprint.id, @task.reload.sprint_id
+  end
 end

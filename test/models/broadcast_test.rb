@@ -78,4 +78,16 @@ class BroadcastTest < ActiveSupport::TestCase
     assert_equal [ [ "append", "tasks_sprint_#{sprint.id}" ] ], task_streams.map { |s| [ s["action"], s["target"] ] }
     assert_equal [ %w[append projects] ], project_streams.map { |s| [ s["action"], s["target"] ] }
   end
+
+  test "moving a task to another sprint removes it from the old list and appends to the new" do
+    old_sprint = create_sprint
+    new_sprint = Sprint.create!(user: @user, project: @project, name: "Next",
+                                start_date: Date.parse("2026-12-21"), end_date: Date.parse("2026-12-31"))
+    task = create_task(old_sprint)
+    streams = capture_turbo_stream_broadcasts(@project_stream) do
+      perform_enqueued_jobs { task.update!(sprint: new_sprint) }
+    end
+    assert_equal [ [ "remove", "task_#{task.id}" ], [ "append", "tasks_sprint_#{new_sprint.id}" ] ],
+                 streams.map { |s| [ s["action"], s["target"] ] }
+  end
 end
