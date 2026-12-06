@@ -38,8 +38,9 @@ class SprintTest < ActiveSupport::TestCase
 
   test "database rejects overlap when validations are skipped" do
     build_sprint("2026-12-10", "2026-12-20").save!
-    assert_raises(ActiveRecord::StatementInvalid) do
+    error = assert_raises(ActiveRecord::ExclusionViolation) do
       build_sprint("2026-12-15", "2026-12-25").save(validate: false)
     end
+    assert_includes error.message, "sprints_no_overlap"
   end
 end

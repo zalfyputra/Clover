@@ -19,6 +19,18 @@ class TaskTest < ActiveSupport::TestCase
     assert_equal [], task.tags
   end
 
+  test "database rejects null assignees" do
+    task = build_task
+    task.save!
+    assert_raises(ActiveRecord::NotNullViolation) { task.update_column(:assignees, nil) }
+  end
+
+  test "database rejects null tags" do
+    task = build_task
+    task.save!
+    assert_raises(ActiveRecord::NotNullViolation) { task.update_column(:tags, nil) }
+  end
+
   test "requires title" do
     task = build_task(title: "")
     assert_not task.valid?

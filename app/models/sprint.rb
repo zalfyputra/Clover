@@ -26,6 +26,8 @@ class Sprint < ApplicationRecord
   end
 
   def no_overlap
+    return if errors[:end_date].any?
+
     errors.add(:base, "Dates overlap another sprint in this project") if overlaps?
   end
 end
