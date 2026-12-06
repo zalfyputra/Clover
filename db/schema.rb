@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_022639) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_023944) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "btree_gist"
   enable_extension "pg_catalog.plpgsql"
@@ -46,6 +46,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_022639) do
     t.exclusion_constraint "project_id WITH =, daterange(start_date, end_date, '[]'::text) WITH &&", using: :gist, name: "sprints_no_overlap"
   end
 
+  create_table "tasks", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "sprint_id", null: false
+    t.string "title", null: false
+    t.text "description"
+    t.string "status", default: "todo", null: false
+    t.date "due_date"
+    t.string "priority"
+    t.decimal "story_points", precision: 4, scale: 1, default: "0.0", null: false
+    t.string "assignees", default: [], array: true
+    t.string "tags", default: [], array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["sprint_id"], name: "index_tasks_on_sprint_id"
+    t.index ["user_id"], name: "index_tasks_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email_address", null: false
     t.string "password_digest", null: false
@@ -58,4 +75,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_022639) do
   add_foreign_key "sessions", "users"
   add_foreign_key "sprints", "projects", on_delete: :restrict
   add_foreign_key "sprints", "users", on_delete: :restrict
+  add_foreign_key "tasks", "sprints", on_delete: :restrict
+  add_foreign_key "tasks", "users", on_delete: :restrict
 end
