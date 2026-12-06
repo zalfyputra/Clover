@@ -1,0 +1,35 @@
+<aside id="sidebar" class="hidden w-60 shrink-0 flex-col border-r border-gray-200 bg-gray-50 md:flex dark:border-gray-800 dark:bg-gray-900">
+  <div class="flex items-center justify-between px-4 py-3">
+    <%= link_to "Clover", root_path, class: "text-lg font-semibold" %>
+    <button type="button" data-controller="theme" data-action="theme#toggle" aria-label="Toggle theme"
+            class="rounded-md p-1.5 text-gray-600 hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-gray-800 <%= UiHelper::FOCUS_RING %>">
+      <span class="dark:hidden"><%= render "shared/icon", name: :moon %></span>
+      <span class="hidden dark:inline"><%= render "shared/icon", name: :sun %></span>
+    </button>
+  </div>
+
+  <nav aria-label="Projects" class="flex-1 overflow-y-auto px-2">
+    <h2 class="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Projects</h2>
+    <ul class="space-y-0.5">
+      <% Current.user.projects.order(:name).each do |project| %>
+        <% current = current_page?(project) %>
+        <li>
+          <%= link_to project.name, project, aria: { current: (current ? "page" : nil) },
+                class: [ "block truncate rounded-md px-2 py-1.5 text-sm", UiHelper::FOCUS_RING,
+                         current ? "bg-indigo-50 font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                                 : "text-gray-700 hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-gray-800" ] %>
+        </li>
+      <% end %>
+    </ul>
+    <%= link_to projects_path(anchor: dom_id(Project.new, :form)), class: "#{button_classes(:secondary)} mt-3 w-full" do %>
+      <%= render "shared/icon", name: :plus %> New project
+    <% end %>
+  </nav>
+
+  <div class="border-t border-gray-200 px-4 py-3 dark:border-gray-800">
+    <p class="truncate text-xs text-gray-600 dark:text-gray-400">Signed in as <%= Current.user.email_address %></p>
+    <%= button_to session_path, method: :delete, class: "#{button_classes(:secondary)} mt-2 w-full" do %>
+      <%= render "shared/icon", name: :logout %> Sign out
+    <% end %>
+  </div>
+</aside>

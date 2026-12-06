@@ -1,0 +1,15 @@
+<header id="topbar" class="flex items-center gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
+  <button type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open menu"
+          class="rounded-md p-1.5 text-gray-600 hover:bg-gray-100 md:hidden dark:text-gray-300 dark:hover:bg-gray-800 <%= UiHelper::FOCUS_RING %>">
+    <%= render "shared/icon", name: :menu %>
+  </button>
+  <nav aria-label="Breadcrumb" class="truncate text-sm text-gray-600 dark:text-gray-400">
+    <% if @project&.persisted? %>
+      <%= link_to "Projects", projects_path, class: "hover:underline" %>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page" class="font-medium text-gray-900 dark:text-gray-100"><%= @project.name_in_database %></span>
+    <% else %>
+      <span aria-current="page" class="font-medium text-gray-900 dark:text-gray-100">Projects</span>
+    <% end %>
+  </nav>
+</header>
