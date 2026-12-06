@@ -116,4 +116,27 @@ class SprintsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_response :not_found
   end
+
+  test "overlap that slips past validation returns 422, not 500" do
+    create_sprint
+    original = Sprint.instance_method(:overlaps?)
+    Sprint.define_method(:overlaps?) { false }
+    assert_no_difference -> { Sprint.count } do
+      post project_sprints_path(@project), params: { sprint: { name: "Race", start_date: "2026-12-15", end_date: "2026-12-25" } }
+    end
+    assert_response :unprocessable_entity
+    assert_match "Dates overlap another sprint in this project", response.body
+  ensure
+    Sprint.define_method(:overlaps?, original)
+  end
+
+  test "blocked destroy over Turbo Stream sets an alert" do
+    sprint = create_sprint
+    Task.create!(user: @user, sprint: sprint, title: "Task 1")
+    assert_no_difference -> { Sprint.count } do
+      delete sprint_path(sprint), as: :turbo_stream
+    end
+    assert_response :see_other
+    assert_match "Cannot delete record because dependent tasks exist", flash[:alert]
+  end
 end

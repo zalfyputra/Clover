@@ -4,7 +4,7 @@ class SprintsController < ApplicationController
   def create
     @project = Current.user.projects.find(params[:project_id])
     @sprint = Current.user.sprints.new(sprint_params.merge(project: @project))
-    if @sprint.save
+    if save_sprint(@sprint)
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: [
@@ -20,7 +20,8 @@ class SprintsController < ApplicationController
   end
 
   def update
-    if @sprint.update(sprint_params)
+    @sprint.assign_attributes(sprint_params)
+    if save_sprint(@sprint)
       respond_to do |format|
         format.turbo_stream { render turbo_stream: turbo_stream.replace(@sprint) }
         format.html { redirect_to @project }
@@ -42,6 +43,14 @@ class SprintsController < ApplicationController
   end
 
   private
+    # The overlap validation can pass for two racing requests; the exclusion constraint then fires.
+    def save_sprint(sprint)
+      sprint.save
+    rescue ActiveRecord::ExclusionViolation
+      sprint.errors.add(:base, "Dates overlap another sprint in this project")
+      false
+    end
+
     def set_sprint
       @sprint = Current.user.sprints.find(params[:id])
       @project = @sprint.project
