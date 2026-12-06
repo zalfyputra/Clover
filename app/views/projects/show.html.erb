@@ -15,7 +15,5 @@
 <%= button_to "Delete project", @project, method: :delete, form: { data: { turbo_confirm: "Delete this project?" } } %>
 
 <h2>Sprints</h2>
-<ul id="sprints">
-  <%= render @project.sprints.order(:start_date) %>
-</ul>
+<%= render "projects/sprints", project: @project %>
 <%= render "sprints/form", project: @project, sprint: Sprint.new %>

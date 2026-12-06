@@ -74,7 +74,7 @@ class BroadcastTest < ActiveSupport::TestCase
       perform_enqueued_jobs { Project.create!(user: @user, name: "Live") }
     end
 
-    assert_equal [ %w[append sprints] ], sprint_streams.map { |s| [ s["action"], s["target"] ] }
+    assert_equal [ %w[replace sprints] ], sprint_streams.map { |s| [ s["action"], s["target"] ] }
     assert_equal [ [ "append", "tasks_sprint_#{sprint.id}" ] ], task_streams.map { |s| [ s["action"], s["target"] ] }
     assert_equal [ %w[append projects] ], project_streams.map { |s| [ s["action"], s["target"] ] }
   end

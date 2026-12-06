@@ -3,7 +3,8 @@ class Sprint < ApplicationRecord
   belongs_to :project
   has_many :tasks, dependent: :restrict_with_error
 
-  broadcasts_to ->(sprint) { "project_#{sprint.project_id}" }
+  # Re-render the whole list so new or moved sprints land in start_date order.
+  after_commit :broadcast_sprint_list
 
   validates :name, :start_date, :end_date, presence: true
   validate :end_date_not_before_start_date
@@ -18,6 +19,11 @@ class Sprint < ApplicationRecord
   end
 
   private
+
+  def broadcast_sprint_list
+    broadcast_replace_to "project_#{project_id}", target: "sprints",
+      partial: "projects/sprints", locals: { project: project }
+  end
 
   def end_date_not_before_start_date
     return unless start_date && end_date && end_date < start_date
