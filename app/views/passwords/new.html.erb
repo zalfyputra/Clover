@@ -1,8 +1,13 @@
-<h1>Forgot your password?</h1>
+<div class="space-y-4">
+  <h1 class="text-xl font-semibold">Forgot your password?</h1>
 
-<%= tag.div(flash[:alert], style: "color:red") if flash[:alert] %>
+  <%= tag.div(flash[:alert], role: "alert", class: "text-sm text-red-600 dark:text-red-400") if flash[:alert] %>
 
-<%= form_with url: passwords_path do |form| %>
-  <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", placeholder: "Enter your email address", value: params[:email_address] %><br>
-  <%= form.submit "Email reset instructions" %>
-<% end %>
+  <%= form_with url: passwords_path, class: "space-y-4" do |form| %>
+    <div class="space-y-1">
+      <%= form.label :email_address, class: "block text-sm font-medium" %>
+      <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", placeholder: "Enter your email address", value: params[:email_address], class: input_classes %>
+    </div>
+    <%= form.submit "Email reset instructions", class: "#{button_classes(:primary)} w-full" %>
+  <% end %>
+</div>
