@@ -6,10 +6,10 @@ module UiHelper
                 "transition-colors disabled:cursor-not-allowed disabled:opacity-50 #{FOCUS_RING}".freeze
 
   BUTTON_CLASSES = {
-    primary: "#{BUTTON_BASE} bg-indigo-600 text-white hover:bg-indigo-500 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500",
+    primary: "#{BUTTON_BASE} bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-700",
     secondary: "#{BUTTON_BASE} border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 " \
                "dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800",
-    danger: "#{BUTTON_BASE} bg-red-600 text-white hover:bg-red-500 dark:bg-red-600 dark:text-white dark:hover:bg-red-500"
+    danger: "#{BUTTON_BASE} bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:text-white dark:hover:bg-red-700"
   }.transform_values(&:freeze).freeze
 
   INPUT_CLASSES = "block w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 placeholder:text-gray-500 " \
