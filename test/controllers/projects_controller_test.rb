@@ -40,8 +40,8 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get project_path(project)
     assert_response :success
     assert_select "turbo-cable-stream-source", 1
-    assert_select "ul#sprints li##{dom_id(sprint)}", text: "Sprint 1"
-    assert_select "ul#tasks li##{dom_id(task)}", text: "Task 1"
+    assert_select "ul#sprints li##{dom_id(sprint)} > strong", text: "Sprint 1"
+    assert_select "ul#sprints li##{dom_id(sprint)} ul##{dom_id(sprint, :tasks)} li##{dom_id(task)} > strong", text: "Task 1"
   end
 
   test "show another user's project returns 404" do

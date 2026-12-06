@@ -62,7 +62,7 @@ class BroadcastTest < ActiveSupport::TestCase
   end
 
   # The views must contain these ids; ProjectsControllerTest checks that side.
-  test "inserts use the default plural targets" do
+  test "inserts target the sprints list and each sprint's task list" do
     sprint = nil
     sprint_streams = capture_turbo_stream_broadcasts(@project_stream) do
       perform_enqueued_jobs { sprint = create_sprint }
@@ -75,7 +75,7 @@ class BroadcastTest < ActiveSupport::TestCase
     end
 
     assert_equal [ %w[append sprints] ], sprint_streams.map { |s| [ s["action"], s["target"] ] }
-    assert_equal [ %w[append tasks] ], task_streams.map { |s| [ s["action"], s["target"] ] }
+    assert_equal [ [ "append", "tasks_sprint_#{sprint.id}" ] ], task_streams.map { |s| [ s["action"], s["target"] ] }
     assert_equal [ %w[append projects] ], project_streams.map { |s| [ s["action"], s["target"] ] }
   end
 end

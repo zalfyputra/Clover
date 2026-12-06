@@ -4,7 +4,9 @@ class Task < ApplicationRecord
   belongs_to :user
   belongs_to :sprint
 
-  broadcasts_to ->(task) { "project_#{task.sprint.project_id}" }
+  # Each sprint has its own task list on the project page, so inserts target it.
+  broadcasts_to ->(task) { "project_#{task.sprint.project_id}" },
+                target: ->(task) { ActionView::RecordIdentifier.dom_id(task.sprint, :tasks) }
 
   validates :title, presence: true, length: { maximum: 500 }
   validates :status, inclusion: { in: STATUSES }

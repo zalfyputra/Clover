@@ -1,1 +1,6 @@
-<%= tag.li task.title, id: dom_id(task) %>
+<%# Also rendered by broadcasts: use only the task, never Current or controller state. -%>
+<%= tag.li id: dom_id(task) do %>
+  <strong><%= task.title %></strong>
+  <%= render "tasks/form", task: task %>
+  <%= button_to "Delete task", task_path(task), method: :delete, form: { data: { turbo_confirm: "Delete this task?" } } %>
+<% end %>

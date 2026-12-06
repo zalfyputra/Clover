@@ -1,0 +1,12 @@
+<%# locals: (sprint:, project: nil) -%>
+<% form_id = sprint.new_record? ? dom_id(project, :new_sprint_form) : dom_id(sprint, :form) %>
+<%# namespace keeps field ids unique across the many forms on one page -%>
+<%= form_with model: sprint.new_record? ? [ project, sprint ] : sprint, id: form_id, namespace: form_id do |form| %>
+  <% sprint.errors.full_messages.each do |message| %>
+    <%= tag.div(message, style: "color:red") %>
+  <% end %>
+  <%= form.text_field :name, required: true, placeholder: "Sprint name", aria: { label: "Sprint name" } %>
+  <%= form.date_field :start_date, required: true, aria: { label: "Start date" } %>
+  <%= form.date_field :end_date, required: true, aria: { label: "End date" } %>
+  <%= form.submit sprint.persisted? ? "Save sprint" : "Create sprint" %>
+<% end %>

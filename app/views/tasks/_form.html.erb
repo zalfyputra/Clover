@@ -1,0 +1,19 @@
+<%# locals: (task:, sprint: nil) -%>
+<% form_id = task.new_record? ? dom_id(sprint, :new_task_form) : dom_id(task, :form) %>
+<%# namespace keeps field ids unique across the many forms on one page -%>
+<%= form_with model: task.new_record? ? [ sprint, task ] : task, id: form_id, namespace: form_id do |form| %>
+  <% task.errors.full_messages.each do |message| %>
+    <%= tag.div(message, style: "color:red") %>
+  <% end %>
+  <%= form.text_field :title, required: true, maxlength: 500, placeholder: "Task title", aria: { label: "Task title" } %>
+  <% if task.persisted? %>
+    <%= form.text_area :description, placeholder: "Description", aria: { label: "Description" } %>
+    <%= form.select :status, Task::STATUSES, {}, aria: { label: "Status" } %>
+    <%= form.date_field :due_date, aria: { label: "Due date" } %>
+    <%= form.text_field :priority, placeholder: "Priority", aria: { label: "Priority" } %>
+    <%= form.number_field :story_points, step: 0.1, min: 0, max: 999.9, aria: { label: "Story points" } %>
+    <%= form.text_field :assignees, value: task.assignees.join(", "), placeholder: "Assignees, comma separated", aria: { label: "Assignees" } %>
+    <%= form.text_field :tags, value: task.tags.join(", "), placeholder: "Tags, comma separated", aria: { label: "Tags" } %>
+  <% end %>
+  <%= form.submit task.persisted? ? "Save task" : "Add task" %>
+<% end %>

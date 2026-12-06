@@ -1,1 +1,10 @@
-<%= tag.li sprint.name, id: dom_id(sprint) %>
+<%# Also rendered by broadcasts: use only the sprint, never Current or controller state. -%>
+<%= tag.li id: dom_id(sprint) do %>
+  <strong><%= sprint.name %></strong> (<%= sprint.start_date %> to <%= sprint.end_date %>)
+  <%= render "sprints/form", sprint: sprint %>
+  <%= button_to "Delete sprint", sprint_path(sprint), method: :delete, form: { data: { turbo_confirm: "Delete this sprint?" } } %>
+  <%= tag.ul id: dom_id(sprint, :tasks) do %>
+    <%= render sprint.tasks.order(:created_at) %>
+  <% end %>
+  <%= render "tasks/form", sprint: sprint, task: Task.new %>
+<% end %>
