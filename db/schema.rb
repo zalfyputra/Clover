@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_023944) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_030000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "btree_gist"
   enable_extension "pg_catalog.plpgsql"
@@ -55,8 +55,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_023944) do
     t.date "due_date"
     t.string "priority"
     t.decimal "story_points", precision: 4, scale: 1, default: "0.0", null: false
-    t.string "assignees", default: [], array: true
-    t.string "tags", default: [], array: true
+    t.string "assignees", default: [], null: false, array: true
+    t.string "tags", default: [], null: false, array: true
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["sprint_id"], name: "index_tasks_on_sprint_id"
