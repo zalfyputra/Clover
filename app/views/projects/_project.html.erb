@@ -1,3 +1,15 @@
-<%= tag.li id: dom_id(project) do %>
-  <%= link_to project.name, project, id: dom_id(project, :name) %>
+<%# Rendered by broadcasts too, so use only the project local, never Current. %>
+<% done, total = project.task_counts %>
+<% percent = total.zero? ? 0 : done * 100 / total %>
+<%= tag.li id: dom_id(project), class: "#{card_classes} flex min-w-0 flex-col gap-3 p-4" do %>
+  <%= link_to project.name, project, id: dom_id(project, :name),
+        class: "block truncate font-semibold text-gray-900 hover:underline dark:text-gray-100 #{UiHelper::FOCUS_RING}" %>
+  <p class="flex justify-between gap-2 text-sm text-gray-600 dark:text-gray-400">
+    <span><%= pluralize(project.sprints.count, "sprint") %></span>
+    <span><%= done %> of <%= total %> done</span>
+  </p>
+  <div class="h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-800">
+    <%= tag.div class: "h-full rounded-full bg-indigo-600 dark:bg-indigo-500", style: "width: #{percent}%",
+          role: "progressbar", aria: { label: "Tasks done", valuenow: percent, valuemin: 0, valuemax: 100 } %>
+  </div>
 <% end %>

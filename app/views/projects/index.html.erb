@@ -1,8 +1,16 @@
 <%= turbo_stream_from "user_#{Current.user.id}_projects" %>
 
-<h1>Projects</h1>
-<ul id="projects">
-  <%= render @projects %>
-</ul>
+<h1 class="mb-6 text-2xl font-semibold">Projects</h1>
 
-<%= render "form", project: @project %>
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  <%# contents: cards join the grid; no whitespace inside so peer-empty works when the list is empty %>
+  <ul id="projects" class="peer contents"><%= render @projects %></ul>
+  <%# Server renders this only when empty; peer-empty hides it once a live append fills the list %>
+  <% if @projects.empty? %>
+    <p class="hidden py-8 text-center text-gray-600 peer-empty:block sm:col-span-2 lg:col-span-3 dark:text-gray-400">Create your first project.</p>
+  <% end %>
+  <div class="<%= card_classes %> flex flex-col gap-3 border-dashed p-4">
+    <h2 class="font-semibold">New project</h2>
+    <%= render "form", project: @project %>
+  </div>
+</div>

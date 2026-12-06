@@ -118,4 +118,47 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_response :not_found
   end
+
+  test "index shows task progress per project" do
+    sprint = Sprint.create!(user: @user, project: projects(:one), name: "S1",
+                            start_date: Date.parse("2026-12-10"), end_date: Date.parse("2026-12-20"))
+    Task.create!(user: @user, sprint: sprint, title: "A", status: "done")
+    Task.create!(user: @user, sprint: sprint, title: "B")
+
+    get root_path
+    assert_response :success
+    assert_select "li##{dom_id(projects(:one))}", text: /1 sprint\b/
+    assert_select "li##{dom_id(projects(:one))}", text: /1 of 2 done/
+    assert_select "li##{dom_id(projects(:one))} [role=progressbar][aria-valuenow='50'][style='width: 50%']"
+  end
+
+  test "index shows 0 of 0 done for an empty project" do
+    get root_path
+    assert_response :success
+    assert_select "li##{dom_id(projects(:one))}", text: /0 of 0 done/
+    assert_select "li##{dom_id(projects(:one))} [role=progressbar][aria-valuenow='0'][style='width: 0%']"
+  end
+
+  test "index renders a 200-character name truncated" do
+    projects(:one).update!(name: "a" * 200)
+    get root_path
+    assert_response :success
+    assert_select "a##{dom_id(projects(:one), :name)}.truncate", text: "a" * 200
+  end
+
+  test "index shows empty state with no projects" do
+    sign_in_as users(:two)
+    projects(:two).destroy!
+    get root_path
+    assert_response :success
+    assert_match "Create your first project.", response.body
+    assert_select "ul#projects li", 0
+    assert_select "form#form_project"
+  end
+
+  test "index hides empty state when projects exist" do
+    get root_path
+    assert_no_match "Create your first project.", response.body
+    assert_select "form#form_project input[type=submit][value='Create project']"
+  end
 end
