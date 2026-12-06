@@ -24,6 +24,26 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "index subscribes to the user stream and has the projects target" do
+    get root_path
+    assert_response :success
+    assert_select "turbo-cable-stream-source", 1
+    assert_select "ul#projects li##{dom_id(projects(:one))}"
+  end
+
+  test "show subscribes to the project stream and has the sprint and task targets" do
+    project = projects(:one)
+    sprint = Sprint.create!(user: @user, project: project, name: "Sprint 1",
+                            start_date: Date.parse("2026-12-10"), end_date: Date.parse("2026-12-20"))
+    task = Task.create!(user: @user, sprint: sprint, title: "Task 1")
+
+    get project_path(project)
+    assert_response :success
+    assert_select "turbo-cable-stream-source", 1
+    assert_select "ul#sprints li##{dom_id(sprint)}", text: "Sprint 1"
+    assert_select "ul#tasks li##{dom_id(task)}", text: "Task 1"
+  end
+
   test "show another user's project returns 404" do
     get project_path(projects(:two))
     assert_response :not_found

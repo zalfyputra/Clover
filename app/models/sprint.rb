@@ -3,6 +3,8 @@ class Sprint < ApplicationRecord
   belongs_to :project
   has_many :tasks, dependent: :restrict_with_error
 
+  broadcasts_to ->(sprint) { "project_#{sprint.project_id}" }
+
   validates :name, :start_date, :end_date, presence: true
   validate :end_date_not_before_start_date
   validate :no_overlap

@@ -1,3 +1,5 @@
+<%= turbo_stream_from "project_#{@project.id}" %>
+
 <%= link_to "All projects", projects_path %>
 
 <%= tag.h1 @project.name_in_database, id: dom_id(@project, :name) %>
@@ -5,3 +7,13 @@
 <%= render "form", project: @project %>
 
 <%= button_to "Delete project", @project, method: :delete, form: { data: { turbo_confirm: "Delete this project?" } } %>
+
+<h2>Sprints</h2>
+<ul id="sprints">
+  <%= render @project.sprints.order(:start_date) %>
+</ul>
+
+<h2>Tasks</h2>
+<ul id="tasks">
+  <%= render Task.where(sprint: @project.sprints).order(:created_at) %>
+</ul>

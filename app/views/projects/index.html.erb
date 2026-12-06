@@ -1,6 +1,8 @@
 <p>Signed in as <%= Current.user.email_address %></p>
 <%= button_to "Sign out", session_path, method: :delete %>
 
+<%= turbo_stream_from "user_#{Current.user.id}_projects" %>
+
 <h1>Projects</h1>
 <ul id="projects">
   <%= render @projects %>
