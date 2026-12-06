@@ -84,6 +84,14 @@ class SprintsControllerTest < ActionDispatch::IntegrationTest
     assert_equal Date.parse("2026-12-20"), sprint.reload.end_date
   end
 
+  test "create with malformed date re-renders with error, not 500" do
+    assert_no_difference -> { Sprint.count } do
+      post project_sprints_path(@project), params: { sprint: { name: "Bad", start_date: "2026-02-30", end_date: "2026-03-05" } }
+    end
+    assert_response :unprocessable_entity
+    assert_match "Start date can&#39;t be blank", response.body
+  end
+
   test "update another user's sprint returns 404" do
     sprint = create_sprint(project: projects(:two), user: users(:two))
     patch sprint_path(sprint), params: { sprint: { name: "Hacked" } }
