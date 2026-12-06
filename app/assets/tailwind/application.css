@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+/* dark: follows the .dark class on <html> (set from the theme cookie), not the OS setting */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    @apply bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100;
+  }
+}

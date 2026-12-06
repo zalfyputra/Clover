@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html class="<%= cookies[:theme] == "light" ? "" : "dark" %>">
   <head>
     <title><%= content_for(:title) || "Clover" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -18,8 +18,8 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.png">
 
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
-    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <script>document.documentElement.classList.toggle("dark", !document.cookie.split("; ").includes("theme=light"))</script>
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
 
