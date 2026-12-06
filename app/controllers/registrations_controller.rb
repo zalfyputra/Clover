@@ -1,6 +1,7 @@
 class RegistrationsController < ApplicationController
   allow_unauthenticated_access
   rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_registration_path, alert: "Try again later." }
+  before_action :redirect_if_authenticated
 
   def new
     @user = User.new
@@ -15,4 +16,9 @@ class RegistrationsController < ApplicationController
       render :new, status: :unprocessable_entity
     end
   end
+
+  private
+    def redirect_if_authenticated
+      redirect_to root_path if authenticated?
+    end
 end

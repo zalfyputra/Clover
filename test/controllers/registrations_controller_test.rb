@@ -25,4 +25,13 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_entity
     end
   end
+
+  test "signed-in user is redirected away from sign-up" do
+    sign_in_as(User.take)
+
+    assert_no_difference "User.count" do
+      post registration_path, params: { user: { email_address: "extra@example.com", password: "secret123", password_confirmation: "secret123" } }
+    end
+    assert_redirected_to root_path
+  end
 end
