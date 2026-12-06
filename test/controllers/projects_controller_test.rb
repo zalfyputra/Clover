@@ -69,6 +69,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
   test "update Turbo Stream escapes name" do
     patch project_path(projects(:one)), params: { project: { name: "<b>x</b>" } }, as: :turbo_stream
     assert_no_match "<b>x</b>", response.body
+    assert_match "&lt;b&gt;x&lt;/b&gt;", response.body
   end
 
   test "update with blank name re-renders show with error" do
@@ -87,6 +88,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_difference -> { Project.count }, -1 do
       delete project_path(projects(:one))
     end
+    assert_response :see_other
     assert_redirected_to projects_path
   end
 
