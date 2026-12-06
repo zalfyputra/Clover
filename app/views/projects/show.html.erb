@@ -1,0 +1,7 @@
+<%= link_to "All projects", projects_path %>
+
+<%= tag.h1 @project.name_in_database, id: dom_id(@project, :name) %>
+
+<%= render "form", project: @project %>
+
+<%= button_to "Delete project", @project, method: :delete, form: { data: { turbo_confirm: "Delete this project?" } } %>

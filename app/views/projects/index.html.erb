@@ -1,2 +1,9 @@
 <p>Signed in as <%= Current.user.email_address %></p>
 <%= button_to "Sign out", session_path, method: :delete %>
+
+<h1>Projects</h1>
+<ul id="projects">
+  <%= render @projects %>
+</ul>
+
+<%= render "form", project: @project %>

@@ -1,0 +1,7 @@
+<%= form_with model: project, id: dom_id(project, :form) do |form| %>
+  <% project.errors.full_messages.each do |message| %>
+    <%= tag.div(message, style: "color:red") %>
+  <% end %>
+  <%= form.text_field :name, required: true, maxlength: 200, placeholder: "Project name", aria: { label: "Project name" } %>
+  <%= form.submit project.persisted? ? "Rename" : "Create project" %>
+<% end %>
