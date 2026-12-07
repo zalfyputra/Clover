@@ -41,7 +41,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "turbo-cable-stream-source", 1
     assert_select "ul#sprints li##{dom_id(sprint)} h3", text: "Sprint 1"
-    assert_select "ul#sprints li##{dom_id(sprint)} ul##{dom_id(sprint, :tasks)} li##{dom_id(task)} > strong", text: "Task 1"
+    assert_select "ul#sprints li##{dom_id(sprint)} ul##{dom_id(sprint, :tasks)} li##{dom_id(task)} > p", text: "Task 1"
   end
 
   test "show renders each sprint as a fixed-width column" do

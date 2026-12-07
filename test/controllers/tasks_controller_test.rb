@@ -94,6 +94,39 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "task card keeps drag hooks and shows status text and points" do
+    @task.update!(status: "in_progress", story_points: 2.5, priority: "high", due_date: Date.parse("2026-12-15"))
+    get project_path(@project)
+    assert_select "li##{dom_id(@task)}[data-task-id='#{@task.id}'][data-move-url='#{move_task_path(@task)}']" do
+      assert_select "span", text: "in progress"
+      assert_select "span", text: /2\.5 pts/
+      assert_select "span", text: /Dec 15/
+      assert_select "span.bg-red-500", text: /Priority: high/
+      assert_select "details > summary", text: "Edit"
+      assert_select "details form##{dom_id(@task, :form)}"
+    end
+  end
+
+  test "cancelled task title is struck through" do
+    @task.update!(status: "cancelled")
+    get project_path(@project)
+    assert_select "li##{dom_id(@task)} [class~='line-through']", text: "Task 1"
+  end
+
+  test "long task title is clamped" do
+    @task.update!(title: "x" * 500)
+    get project_path(@project)
+    assert_select "li##{dom_id(@task)} [class~='line-clamp-2']", text: "x" * 500
+  end
+
+  test "new task form stays a single input" do
+    get project_path(@project)
+    assert_select "form##{dom_id(@sprint, :new_task_form)}" do
+      assert_select "input[type=text]", 1
+      assert_select "input[type=submit][value='Add task']"
+    end
+  end
+
   test "move to a sprint in the same project" do
     target = Sprint.create!(user: @user, project: @project, name: "Sprint 2",
                             start_date: Date.parse("2026-12-21"), end_date: Date.parse("2026-12-31"))
