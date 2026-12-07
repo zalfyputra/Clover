@@ -1,19 +1,27 @@
 <%= turbo_stream_from "project_#{@project.id}" %>
 
-<%= link_to "All projects", projects_path %>
+<%= link_to "All projects", projects_path, class: "text-sm text-gray-600 hover:underline dark:text-gray-400 #{UiHelper::FOCUS_RING}" %>
 
-<%= tag.div(flash[:alert], style: "color:red") if flash[:alert] %>
+<%= tag.div(flash[:alert], role: "alert", class: "mt-4 text-sm text-red-600 dark:text-red-400") if flash[:alert] %>
 <%# HTML (non-Turbo) fallback for failed sprint or task saves lands here. -%>
 <% [ @sprint, @task ].compact.flat_map { |record| record.errors.full_messages }.each do |message| %>
-  <%= tag.div(message, style: "color:red") %>
+  <%= tag.div(message, role: "alert", class: "mt-4 text-sm text-red-600 dark:text-red-400") %>
 <% end %>
 
-<%= tag.h1 @project.name_in_database, id: dom_id(@project, :name) %>
+<header class="mt-2 mb-6 flex flex-wrap items-end justify-between gap-4">
+  <%= tag.h1 @project.name_in_database, id: dom_id(@project, :name), class: "min-w-0 truncate text-xl font-semibold" %>
+  <div class="flex items-start gap-2">
+    <div class="w-64"><%= render "projects/form", project: @project %></div>
+    <%= button_to "Delete project", @project, method: :delete, class: button_classes(:danger),
+          form: { data: { turbo_confirm: "Delete this project?" } } %>
+  </div>
+</header>
 
-<%= render "projects/form", project: @project %>
-
-<%= button_to "Delete project", @project, method: :delete, form: { data: { turbo_confirm: "Delete this project?" } } %>
-
-<h2>Sprints</h2>
-<%= render "projects/sprints", project: @project %>
-<%= render "sprints/form", project: @project, sprint: Sprint.new %>
+<h2 class="mb-2 text-xs font-semibold tracking-wider text-gray-600 uppercase dark:text-gray-400">Sprints</h2>
+<div class="flex items-start gap-3 overflow-x-auto pb-4">
+  <%= render "projects/sprints", project: @project %>
+  <div class="w-70 shrink-0 <%= card_classes %> border-dashed p-3">
+    <h3 class="mb-2 text-sm font-semibold">New sprint</h3>
+    <%= render "sprints/form", project: @project, sprint: Sprint.new %>
+  </div>
+</div>

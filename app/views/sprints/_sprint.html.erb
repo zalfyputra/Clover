@@ -1,10 +1,22 @@
 <%# Also rendered by broadcasts: use only the sprint, never Current or controller state. -%>
-<%= tag.li id: dom_id(sprint) do %>
-  <strong><%= sprint.name %></strong> (<%= sprint.start_date %> to <%= sprint.end_date %>)
-  <%= render "sprints/form", sprint: sprint %>
-  <%= button_to "Delete sprint", sprint_path(sprint), method: :delete, form: { data: { turbo_confirm: "Delete this sprint?" } } %>
-  <%= tag.ul id: dom_id(sprint, :tasks), data: { controller: "sortable", sortable_sprint_id_value: sprint.id } do %>
-    <%= render sprint.tasks.order(:created_at) %>
-  <% end %>
+<%# Task count is a CSS counter: live task appends and drags skip this partial, so a server count would go stale. -%>
+<%= tag.li id: dom_id(sprint), class: "relative flex w-70 shrink-0 flex-col gap-2 rounded-lg bg-gray-100 p-2 [counter-reset:tasks] dark:bg-gray-900" do %>
+  <header class="px-1 pr-10">
+    <h3 class="truncate text-sm font-semibold text-gray-900 dark:text-gray-100" title="<%= sprint.name %>"><%= sprint.name %></h3>
+    <p class="text-[13px] text-gray-600 dark:text-gray-400"><%= sprint.start_date.strftime("%b %-d") %> – <%= sprint.end_date.strftime("%b %-d, %Y") %></p>
+  </header>
+  <%# no whitespace inside the list: Sortable and live appends manage its children -%>
+  <%= tag.ul id: dom_id(sprint, :tasks), class: "peer flex min-h-8 flex-col gap-2 [&>li]:[counter-increment:tasks]",
+        data: { controller: "sortable", sortable_sprint_id_value: sprint.id } do %><%= render sprint.tasks.order(:created_at) %><% end %>
+  <p class="px-1 text-[13px] text-gray-500 peer-has-[li]:hidden dark:text-gray-400">No tasks</p>
+  <span class="absolute top-2 right-2 rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700 after:content-[counter(tasks)] dark:bg-gray-800 dark:text-gray-300"><span class="sr-only">Tasks: </span></span>
   <%= render "tasks/form", sprint: sprint, task: Task.new %>
+  <details class="px-1 text-sm">
+    <summary class="cursor-pointer rounded text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 <%= UiHelper::FOCUS_RING %>">Edit sprint</summary>
+    <div class="mt-2 space-y-2">
+      <%= render "sprints/form", sprint: sprint %>
+      <%= button_to "Delete sprint", sprint_path(sprint), method: :delete, class: button_classes(:danger),
+            form: { data: { turbo_confirm: "Delete this sprint?" } } %>
+    </div>
+  </details>
 <% end %>

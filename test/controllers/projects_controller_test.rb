@@ -40,8 +40,48 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     get project_path(project)
     assert_response :success
     assert_select "turbo-cable-stream-source", 1
-    assert_select "ul#sprints li##{dom_id(sprint)} > strong", text: "Sprint 1"
+    assert_select "ul#sprints li##{dom_id(sprint)} h3", text: "Sprint 1"
     assert_select "ul#sprints li##{dom_id(sprint)} ul##{dom_id(sprint, :tasks)} li##{dom_id(task)} > strong", text: "Task 1"
+  end
+
+  test "show renders each sprint as a fixed-width column" do
+    sprint = Sprint.create!(user: @user, project: projects(:one), name: "Sprint 1",
+                            start_date: Date.parse("2026-12-10"), end_date: Date.parse("2026-12-20"))
+    Task.create!(user: @user, sprint: sprint, title: "Task 1")
+
+    get project_path(projects(:one))
+    assert_response :success
+    assert_select "ul#sprints > li##{dom_id(sprint)}.w-70.shrink-0" do
+      assert_select "h3", text: "Sprint 1"
+      assert_select "p", text: "Dec 10 – Dec 20, 2026"
+      assert_select "ul##{dom_id(sprint, :tasks)}[data-controller=sortable][data-sortable-sprint-id-value='#{sprint.id}']"
+      assert_select "form##{dom_id(sprint, :new_task_form)}"
+    end
+  end
+
+  test "show marks an empty sprint with No tasks" do
+    Sprint.create!(user: @user, project: projects(:one), name: "Empty",
+                   start_date: Date.parse("2026-12-10"), end_date: Date.parse("2026-12-20"))
+
+    get project_path(projects(:one))
+    assert_response :success
+    assert_select "ul#sprints li", text: /No tasks/
+  end
+
+  test "show renders a 200-character sprint name truncated" do
+    Sprint.create!(user: @user, project: projects(:one), name: "s" * 200,
+                   start_date: Date.parse("2026-12-10"), end_date: Date.parse("2026-12-20"))
+
+    get project_path(projects(:one))
+    assert_response :success
+    assert_select "ul#sprints h3.truncate", text: "s" * 200
+  end
+
+  test "show has a new sprint column outside the live sprint list" do
+    get project_path(projects(:one))
+    assert_response :success
+    assert_select "ul#sprints form#new_sprint_form_project_#{projects(:one).id}", 0
+    assert_select "form#new_sprint_form_project_#{projects(:one).id} input[type=submit][value='Create sprint']"
   end
 
   test "show another user's project returns 404" do
