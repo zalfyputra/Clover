@@ -65,7 +65,22 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     get project_path(projects(:one))
     assert_response :success
-    assert_select "ul#sprints li", text: /No tasks/
+    # The line is always rendered; CSS hides it once the list has a task, so assert the hook.
+    assert_select "ul#sprints li" do
+      assert_select "ul.peer##{dom_id(Sprint.last, :tasks)} + p[class~='peer-has-[li]:hidden']", text: "No tasks"
+    end
+  end
+
+  test "show counts tasks per sprint with a CSS counter" do
+    sprint = Sprint.create!(user: @user, project: projects(:one), name: "Sprint 1",
+                            start_date: Date.parse("2026-12-10"), end_date: Date.parse("2026-12-20"))
+
+    get project_path(projects(:one))
+    assert_response :success
+    assert_select "li##{dom_id(sprint)}[class~='[counter-reset:tasks]']" do
+      assert_select "ul##{dom_id(sprint, :tasks)}[class~='[&>li]:[counter-increment:tasks]']"
+      assert_select "span[class~='after:content-[counter(tasks)]']", text: /Tasks:/
+    end
   end
 
   test "show renders a 200-character sprint name truncated" do
