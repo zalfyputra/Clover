@@ -101,7 +101,10 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
       assert_select "span", text: "in progress"
       assert_select "span", text: /2\.5 pts/
       assert_select "span", text: /Dec 15/
-      assert_select "span.bg-red-500", text: /Priority: high/
+      # Priority is visible text, not colour alone (WCAG 1.4.1).
+      assert_select "span:not(.sr-only)", text: "Priority: High" do
+        assert_select "span.bg-red-500[aria-hidden='true']"
+      end
       assert_select "details > summary", text: "Edit"
       assert_select "details form##{dom_id(@task, :form)}"
     end
@@ -110,7 +113,9 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
   test "cancelled task title is struck through" do
     @task.update!(status: "cancelled")
     get project_path(@project)
-    assert_select "li##{dom_id(@task)} [class~='line-through']", text: "Task 1"
+    assert_select "li##{dom_id(@task)} [class~='line-through'][class~='text-gray-500']", text: "Task 1"
+    # Two text colours clash in the built CSS, so the muted one must be the only one.
+    assert_select "li##{dom_id(@task)} [class~='line-through'][class~='text-gray-900']", count: 0
   end
 
   test "long task title is clamped" do

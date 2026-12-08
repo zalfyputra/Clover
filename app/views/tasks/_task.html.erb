@@ -2,7 +2,7 @@
 <% priority_dot = { "high" => "bg-red-500", "medium" => "bg-amber-500", "low" => "bg-gray-400" }[task.priority.to_s.strip.downcase] %>
 <%= tag.li id: dom_id(task), data: { task_id: task.id, move_url: move_task_path(task) },
       class: "#{card_classes} cursor-grab space-y-2 p-3 text-sm active:cursor-grabbing" do %>
-  <p class="line-clamp-2 break-words font-medium text-gray-900 dark:text-gray-100 <%= "line-through text-gray-500 dark:text-gray-400" if task.status == "cancelled" %>" title="<%= task.title %>"><%= task.title %></p>
+  <p class="line-clamp-2 break-words font-medium <%= task.status == "cancelled" ? "line-through text-gray-500 dark:text-gray-400" : "text-gray-900 dark:text-gray-100" %>" title="<%= task.title %>"><%= task.title %></p>
   <div class="flex flex-wrap items-center gap-2 text-[13px] text-gray-600 dark:text-gray-400">
     <span class="<%= status_pill_classes(task.status) %>"><%= task.status.humanize(capitalize: false) %></span>
     <span class="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium dark:bg-gray-800"><%= number_with_precision(task.story_points, precision: 1, strip_insignificant_zeros: true) %> pts</span>
@@ -10,7 +10,8 @@
       <span><span class="sr-only">Due </span><%= task.due_date.strftime("%b %-d") %></span>
     <% end %>
     <% if priority_dot %>
-      <span class="ml-auto size-2 rounded-full <%= priority_dot %>" title="Priority: <%= task.priority %>"><span class="sr-only">Priority: <%= task.priority.strip.downcase %></span></span>
+      <%# Word beside the dot: priority is never shown by colour alone. -%>
+      <span class="ml-auto inline-flex items-center gap-1"><span class="sr-only">Priority: </span><span class="size-2 rounded-full <%= priority_dot %>" aria-hidden="true"></span><%= task.priority.strip.capitalize %></span>
     <% end %>
   </div>
   <details class="text-sm">
