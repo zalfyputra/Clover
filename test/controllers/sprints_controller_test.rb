@@ -115,6 +115,11 @@ class SprintsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to project_path(@project)
     assert_match "Cannot delete record because dependent tasks exist", flash[:alert]
+
+    follow_redirect!
+    assert_select "[data-controller='toast'][role='alert']", text: /Cannot delete record because dependent tasks exist/
+    # Shown once, as a toast, not also inline on the page.
+    assert_select "[role='alert']", 1
   end
 
   test "destroy another user's sprint returns 404" do

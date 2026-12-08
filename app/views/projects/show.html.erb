@@ -2,7 +2,6 @@
 
 <%= link_to "All projects", projects_path, class: "text-sm text-gray-600 hover:underline dark:text-gray-400 #{UiHelper::FOCUS_RING}" %>
 
-<%= tag.div(flash[:alert], role: "alert", class: "mt-4 text-sm text-red-600 dark:text-red-400") if flash[:alert] %>
 <%# HTML (non-Turbo) fallback for failed sprint or task saves lands here. -%>
 <% [ @sprint, @task ].compact.flat_map { |record| record.errors.full_messages }.each do |message| %>
   <%= tag.div(message, role: "alert", class: "mt-4 text-sm text-red-600 dark:text-red-400") %>

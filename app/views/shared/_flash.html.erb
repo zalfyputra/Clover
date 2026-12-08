@@ -1,0 +1,17 @@
+<%# Toast stack for flash. data-turbo-temporary keeps toasts out of Turbo's page cache, so Back never replays one. -%>
+<% toasts = { alert: [ "alert", "border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200" ],
+              notice: [ "status", "border-green-300 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-200" ] } %>
+<% if toasts.keys.any? { |type| flash[type].present? } %>
+  <div class="fixed right-4 bottom-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2" data-turbo-temporary>
+    <% toasts.each do |type, (role, colors)| %>
+      <% next if flash[type].blank? %>
+      <%= tag.div role: role, data: { controller: "toast" },
+            class: "flex items-start gap-2 rounded-lg border p-3 text-sm shadow-lg #{colors}" do %>
+        <p class="min-w-0 flex-1 break-words"><%= flash[type] %></p>
+        <button type="button" aria-label="Dismiss" data-action="toast#dismiss" class="rounded opacity-70 hover:opacity-100 <%= UiHelper::FOCUS_RING %>">
+          <%= render "shared/icon", name: :x %>
+        </button>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

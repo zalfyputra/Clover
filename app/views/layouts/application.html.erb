@@ -35,6 +35,8 @@
           <main class="flex-1 p-6"><%= yield %></main>
         </div>
       </div>
+      <%# Auth pages keep their inline flash inside the card; only the shell uses toasts. %>
+      <%= render "shared/flash" %>
     <% else %>
       <main><%= yield %></main>
     <% end %>
