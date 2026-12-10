@@ -1,12 +1,14 @@
 import { expect, test } from "@playwright/test";
 import {
   addTask,
-  board,
-  card,
   createProject,
   createSprint,
   createTestUser,
   deleteTestUser,
+  group,
+  row,
+  setTaskFields,
+  sidebar,
   signIn,
   type TestUser,
 } from "./helpers";
@@ -19,48 +21,55 @@ test.afterEach(async () => {
   await deleteTestUser(user);
 });
 
-test("dragging a task onto another sprint moves it", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1600 }); // both boards on screen for the pointer drag
+test("add task appears without reload", async ({ page }) => {
   await signIn(page, user);
-  await createProject(page, "Drag project");
+  await createProject(page, "List project");
   await createSprint(page, "Sprint 1", "2026-12-01", "2026-12-14");
-  await createSprint(page, "Sprint 2", "2026-12-15", "2026-12-29");
-  await addTask(page, "Sprint 1", "Drag me");
+  await sidebar(page).getByRole("link", { name: "Sprint 1" }).click();
 
-  const handle = card(page, "Sprint 1", "Drag me").getByRole("button", { name: "Drag Drag me" });
-  const target = await board(page, "Sprint 2").boundingBox();
-  await handle.hover();
-  await page.mouse.down();
-  await page.mouse.move(target!.x + target!.width / 2, target!.y + 40, { steps: 10 });
-  await page.mouse.up();
+  const todo = group(page, "To do");
+  await todo.getByRole("button", { name: "Add task" }).click();
+  await todo.getByRole("textbox", { name: "Task title" }).fill("Download button");
+  await todo.getByRole("textbox", { name: "Task title" }).press("Enter");
 
-  await expect(card(page, "Sprint 2", "Drag me")).toBeVisible();
-  await expect(card(page, "Sprint 1", "Drag me")).toHaveCount(0);
-  await expect(card(page, "Sprint 2", "Drag me")).toContainText("Origin: Sprint 1");
+  await expect(todo.getByRole("link", { name: "Download button" })).toBeVisible({ timeout: 5000 });
+  await expect(todo.getByRole("button", { name: "To do 1", exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByText("0 pts", { exact: true })).toBeVisible();
+  await expect(row(page, "Download button")).toHaveAttribute("href", /^\/tasks\/[0-9a-f-]{36}$/);
 });
 
-test("dropping a task onto another project's sprint is rejected inline", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1600 });
-  // Sprints around today, so both show on /current side by side.
-  const day = (offset: number) => new Date(Date.now() + offset * 86400000).toLocaleDateString("en-CA");
+test("sort by due date", async ({ page }) => {
   await signIn(page, user);
-  await createProject(page, "Alpha");
-  await createSprint(page, "Alpha sprint", day(-3), day(3));
-  await page.goto("/");
-  await createProject(page, "Beta");
-  await createSprint(page, "Beta sprint", day(-3), day(3));
-  await page.goto("/current");
+  await createProject(page, "Sort project");
+  await createSprint(page, "Sprint 1", "2026-12-01", "2026-12-14");
+  await sidebar(page).getByRole("link", { name: "Sprint 1" }).click();
+  await addTask(page, "Later");
+  await addTask(page, "Sooner");
+  await setTaskFields(user, "Later", { due_date: "2026-12-12" });
+  await setTaskFields(user, "Sooner", { due_date: "2026-12-03" });
+  await expect(row(page, "Sooner")).toContainText("Dec 3", { timeout: 5000 });
 
-  // On /current each board is labelled by its sprint name and headed by its project name.
-  await addTask(page, "Alpha sprint", "Stay here");
-  const handle = card(page, "Alpha sprint", "Stay here").getByRole("button", { name: "Drag Stay here" });
-  const target = await board(page, "Beta sprint").boundingBox();
-  await handle.hover();
-  await page.mouse.down();
-  await page.mouse.move(target!.x + target!.width / 2, target!.y + 40, { steps: 10 });
-  await page.mouse.up();
+  await page.getByRole("button", { name: /^Sort/ }).click();
+  await page.getByRole("menuitemradio", { name: "Due date" }).click();
 
-  await expect(page.getByRole("alert").filter({ hasText: "Tasks can only" })).toHaveText("Tasks can only move to a sprint in the same project.");
-  await expect(card(page, "Alpha sprint", "Stay here")).toBeVisible();
-  await expect(card(page, "Beta sprint", "Stay here")).toHaveCount(0);
+  await expect(page).toHaveURL(/sort=due/);
+  await expect(group(page, "To do").getByRole("link")).toHaveText([/Sooner/, /Later/]);
+});
+
+test("project redirect", async ({ page }) => {
+  await signIn(page, user);
+  await createProject(page, "Empty project");
+  const main = page.getByRole("main");
+  await expect(main.getByText("No sprints yet")).toBeVisible();
+  await expect(main.getByRole("button", { name: "New sprint" })).toBeVisible();
+
+  await createProject(page, "Old project");
+  const projectUrl = new URL(page.url()).pathname;
+  await createSprint(page, "January", "2026-01-01", "2026-01-14");
+  const sprintHref = await sidebar(page).getByRole("link", { name: "January" }).getAttribute("href");
+  expect(sprintHref).toMatch(new RegExp(`^${projectUrl}/sprints/[0-9a-f-]{36}$`));
+
+  await page.goto(projectUrl);
+  await expect(page).toHaveURL(new RegExp(`${sprintHref}$`));
+  await expect(group(page, "To do")).toBeVisible();
 });

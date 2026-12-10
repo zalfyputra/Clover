@@ -78,17 +78,28 @@ export async function createSprint(page: Page, name: string, start: string, end:
   await expect(sidebar(page).getByRole("link", { name })).toBeVisible();
 }
 
-export const board = (page: Page, sprintName: string) =>
-  page.getByRole("region", { name: sprintName, exact: true });
+// Test-only shortcut for fields the list cannot edit inline (due date etc.); writes with the service key.
+export async function setTaskFields(user: TestUser, title: string, fields: Record<string, unknown>) {
+  await admin(`/rest/v1/tasks?owner_id=eq.${user.id}&title=eq.${encodeURIComponent(title)}`, {
+    method: "PATCH",
+    body: JSON.stringify(fields),
+  });
+}
 
-export const card = (page: Page, sprintName: string, title: string) =>
-  board(page, sprintName).getByRole("article").filter({ hasText: title });
+export const deleteTaskByTitle = (user: TestUser, title: string) =>
+  admin(`/rest/v1/tasks?owner_id=eq.${user.id}&title=eq.${encodeURIComponent(title)}`, { method: "DELETE" });
 
-export async function addTask(page: Page, sprintName: string, title: string) {
-  const b = board(page, sprintName);
-  await b.getByText("Add task", { exact: true }).first().click();
-  await b.getByLabel("Title").fill(title);
-  await b.getByRole("button", { name: "Add task" }).click();
-  await expect(card(page, sprintName, title)).toBeVisible();
-  await b.getByText("Add task", { exact: true }).first().click(); // close the form again
+export const group = (page: Page, label: string) => page.getByRole("region", { name: label, exact: true });
+
+export const row = (page: Page, title: string) => page.getByRole("main").getByRole("link", { name: title });
+
+// Adds a task through the inline row of the group (default "To do") on the open sprint page.
+export async function addTask(page: Page, title: string, label = "To do") {
+  const g = group(page, label);
+  await g.getByRole("button", { name: "Add task" }).click();
+  const input = g.getByRole("textbox", { name: "Task title" });
+  await input.fill(title);
+  await input.press("Enter");
+  await expect(g.getByRole("link", { name: title })).toBeVisible({ timeout: 5000 });
+  await input.press("Escape");
 }
