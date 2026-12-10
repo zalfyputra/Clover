@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/supabase/client", () => ({ createBrowserClient: vi.fn() }));
 
 import { mergeTaskChange, replayChanges } from "@/lib/realtime";
-import type { Task } from "@/components/TaskForm";
+import type { Task } from "@/lib/task";
 
 const task = (id: string, title: string, sprint_id = "s1"): Task => ({
   id,
@@ -17,8 +17,7 @@ const task = (id: string, title: string, sprint_id = "s1"): Task => ({
   priority: null,
   tags: [],
   story_points: 1,
-  origin_sprint_id: sprint_id,
-  carried_from_task_id: null,
+  created_at: "2026-01-01T00:00:00Z",
 });
 
 describe("mergeTaskChange", () => {

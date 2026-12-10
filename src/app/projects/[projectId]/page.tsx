@@ -26,12 +26,11 @@ async function ProjectDetail({ params }: { params: Promise<{ projectId: string }
     supabase.from("projects").select("id, name").eq("id", projectId).maybeSingle(),
     supabase
       .from("sprints")
-      .select("id, name, start_date, end_date, carried_over_at")
+      .select("id, name, start_date, end_date")
       .eq("project_id", projectId)
       .order("start_date"),
   ]);
   if (!project) notFound();
-  const sprintNames = Object.fromEntries((sprints ?? []).map((s) => [s.id, s.name]));
 
   return (
     <>
@@ -47,7 +46,7 @@ async function ProjectDetail({ params }: { params: Promise<{ projectId: string }
         ) : (
           <SprintDnd>
             {sprints.map((s) => (
-              <SprintBoard key={s.id} sprint={s} sprintNames={sprintNames} />
+              <SprintBoard key={s.id} sprint={s} />
             ))}
           </SprintDnd>
         )}

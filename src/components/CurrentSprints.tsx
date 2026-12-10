@@ -21,7 +21,6 @@ export function CurrentSprints({ projects }: { projects: ProjectSprints[] }) {
     return sprint ? [{ project: p, sprint }] : [];
   });
   const idle = projects.filter((p) => !current.some((c) => c.project.id === p.id));
-  const sprintNames = Object.fromEntries(projects.flatMap((p) => p.sprints.map((s) => [s.id, s.name])));
   const shown = current.some((c) => c.sprint.id === selected) ? selected : current[0]?.sprint.id;
 
   return (
@@ -40,7 +39,7 @@ export function CurrentSprints({ projects }: { projects: ProjectSprints[] }) {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {current.map((c) => (
                 <div key={c.sprint.id} className={c.sprint.id === shown ? "min-w-0" : "hidden min-w-0 md:block"}>
-                  <SprintBoard sprint={c.sprint} projectName={c.project.name} sprintNames={sprintNames} />
+                  <SprintBoard sprint={c.sprint} projectName={c.project.name} />
                 </div>
               ))}
             </div>

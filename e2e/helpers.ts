@@ -35,10 +35,9 @@ export async function createTestUser(prefix: string): Promise<TestUser> {
   return { id: user.id, email, password };
 }
 
-// owner_id has no cascade, so remove the user's rows first; successors before the tasks they reference.
+// owner_id has no cascade, so remove the user's rows first.
 export async function deleteTestUser(user: TestUser) {
   const owner = `owner_id=eq.${user.id}`;
-  await admin(`/rest/v1/tasks?${owner}&carried_from_task_id=not.is.null`, { method: "DELETE" });
   for (const table of ["tasks", "sprints", "projects"]) {
     await admin(`/rest/v1/${table}?${owner}`, { method: "DELETE" });
   }

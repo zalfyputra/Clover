@@ -22,7 +22,7 @@ async function Current() {
   // RLS limits both queries to the signed-in owner's rows; the client picks each project's current sprint.
   const [projects, sprints] = await Promise.all([
     supabase.from("projects").select("id, name").order("name"),
-    supabase.from("sprints").select("id, project_id, name, start_date, end_date, carried_over_at").order("start_date"),
+    supabase.from("sprints").select("id, project_id, name, start_date, end_date").order("start_date"),
   ]);
   if (projects.error || sprints.error) {
     return (

@@ -19,23 +19,6 @@ test.afterEach(async () => {
   await deleteTestUser(user);
 });
 
-test("carry over moves unfinished work into the next sprint and keeps the chain", async ({ page }) => {
-  await signIn(page, user);
-  await createProject(page, "Flow project");
-  await createSprint(page, "Sprint 1", "2026-12-01", "2026-12-14");
-  await createSprint(page, "Sprint 2", "2026-12-15", "2026-12-29");
-  await addTask(page, "Sprint 1", "Download button");
-
-  await board(page, "Sprint 1").getByRole("button", { name: "Carry over unfinished" }).click();
-
-  const successor = card(page, "Sprint 2", "Download button");
-  await expect(successor).toBeVisible();
-  await expect(successor).toContainText("Origin: Sprint 1");
-  await expect(successor).toContainText("0.5 pts");
-  await expect(card(page, "Sprint 1", "Download button")).toContainText("Done");
-  await expect(board(page, "Sprint 1").getByRole("button", { name: "Carry over unfinished" })).toBeDisabled();
-});
-
 test("dragging a task onto another sprint moves it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1600 }); // both boards on screen for the pointer drag
   await signIn(page, user);

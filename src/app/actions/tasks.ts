@@ -11,7 +11,6 @@ import {
   type TaskFields,
   type TaskInput,
 } from "@/lib/schemas";
-import { canDeleteTask } from "@/lib/task-rules";
 
 const taskId = z.uuid("Invalid task id");
 
@@ -27,7 +26,6 @@ export async function createTask(input: TaskInput): Promise<Result> {
   const { error } = await supabase.from("tasks").insert({
     ...parsed.data,
     owner_id: user.id,
-    origin_sprint_id: parsed.data.sprint_id,
   });
   if (error) return { ok: false, error: error.message };
 
@@ -59,7 +57,7 @@ export async function updateTask(id: string, input: TaskFields): Promise<Result>
   return { ok: true };
 }
 
-// Moves a task to another sprint of the same project. Only sprint_id changes; origin and chain links stay.
+// Moves a task to another sprint of the same project. Only sprint_id changes.
 export async function moveTask(id: string, sprintId: string): Promise<Result> {
   const user = await getUser();
   if (!user) return { ok: false, error: "Not signed in" };
@@ -114,26 +112,6 @@ export async function deleteTask(id: string): Promise<Result> {
   if (!parsedId.success) return { ok: false, error: parsedId.error.issues[0].message };
 
   const supabase = await createServerClient();
-  const { data: task, error: loadError } = await supabase
-    .from("tasks")
-    .select("carried_from_task_id")
-    .eq("id", parsedId.data)
-    .eq("owner_id", user.id)
-    .maybeSingle();
-  if (loadError) return { ok: false, error: loadError.message };
-  if (!task) return { ok: false, error: "Task not found" };
-
-  const { count, error: successorError } = await supabase
-    .from("tasks")
-    .select("id", { count: "exact", head: true })
-    .eq("carried_from_task_id", parsedId.data);
-  if (successorError) return { ok: false, error: successorError.message };
-
-  if (!canDeleteTask({ carried_from_task_id: task.carried_from_task_id, hasSuccessor: (count ?? 0) > 0 })) {
-    return { ok: false, error: "This task is part of a carry-over chain." };
-  }
-
-  // The FK on carried_from_task_id (on delete restrict) still backs this check if a successor appears meanwhile.
   const { error } = await supabase
     .from("tasks")
     .delete()

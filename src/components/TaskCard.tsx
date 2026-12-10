@@ -3,7 +3,8 @@
 import { useDraggable } from "@dnd-kit/core";
 import { useState } from "react";
 import { deleteTask } from "@/app/actions/tasks";
-import { TaskForm, type Task } from "@/components/TaskForm";
+import { TaskForm } from "@/components/TaskForm";
+import type { Task } from "@/lib/task";
 
 // Color per status plus a text label, so color is never the only cue.
 const STATUS: Record<Task["status"], { label: string; dot: string }> = {
@@ -13,8 +14,7 @@ const STATUS: Record<Task["status"], { label: string; dot: string }> = {
   cancelled: { label: "Cancelled", dot: "bg-red-500" },
 };
 
-// origin is the origin sprint's name, shown when the task now sits in another sprint.
-export function TaskCard({ task, origin }: { task: Task; origin?: string }) {
+export function TaskCard({ task }: { task: Task }) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -47,7 +47,6 @@ export function TaskCard({ task, origin }: { task: Task; origin?: string }) {
             {STATUS[task.status].label} · {task.story_points} pts
             {task.due_date && ` · due ${task.due_date}`}
           </p>
-          {origin && <p className="text-sm text-muted">Origin: {origin}</p>}
         </>
       )}
       {error && (

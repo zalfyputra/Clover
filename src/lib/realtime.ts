@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Task } from "@/components/TaskForm";
+import type { Task } from "@/lib/task";
 import { createBrowserClient } from "@/lib/supabase/client";
 
 const TASK_COLUMNS =
-  "id, sprint_id, title, description, status, due_date, assignees, priority, tags, story_points, origin_sprint_id, carried_from_task_id";
+  "id, sprint_id, title, description, status, due_date, assignees, priority, tags, story_points, created_at";
 
 export type TaskChange = {
   eventType: "INSERT" | "UPDATE" | "DELETE";

@@ -3,21 +3,7 @@
 import { useState } from "react";
 import { createTask, updateTask } from "@/app/actions/tasks";
 import type { TaskFields } from "@/lib/schemas";
-
-export type Task = {
-  id: string;
-  sprint_id: string;
-  title: string;
-  description: string | null;
-  status: "todo" | "in_progress" | "done" | "cancelled";
-  due_date: string | null;
-  assignees: string[];
-  priority: string | null;
-  tags: string[];
-  story_points: number;
-  origin_sprint_id: string | null;
-  carried_from_task_id: string | null;
-};
+import { PRIORITIES, type Priority, type Task } from "@/lib/task";
 
 const text = (v: FormDataEntryValue | null) => String(v ?? "").trim();
 const orNull = (v: FormDataEntryValue | null) => text(v) || null;
@@ -49,7 +35,7 @@ export function TaskForm({
       status: text(f.get("status")) as Task["status"],
       due_date: orNull(f.get("due_date")),
       assignees: list(f.get("assignees")),
-      priority: orNull(f.get("priority")),
+      priority: orNull(f.get("priority")) as Priority | null,
       tags: list(f.get("tags")),
       story_points: Number(text(f.get("story_points")) || 0),
     };
@@ -93,7 +79,14 @@ export function TaskForm({
       </label>
       <label className="flex flex-col gap-1">
         Priority
-        <input name="priority" defaultValue={task?.priority ?? ""} className={input} />
+        <select name="priority" defaultValue={task?.priority ?? ""} className={input}>
+          <option value="">None</option>
+          {PRIORITIES.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
       </label>
       <label className="flex flex-col gap-1">
         Tags (comma separated)

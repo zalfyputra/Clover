@@ -11,7 +11,6 @@ import {
 } from "@dnd-kit/core";
 import { useId, useState } from "react";
 import { moveTask } from "@/app/actions/tasks";
-import { CarryOverButton } from "@/components/CarryOverButton";
 import { TaskCard } from "@/components/TaskCard";
 import { TaskForm } from "@/components/TaskForm";
 import { useTasksLive } from "@/lib/realtime";
@@ -21,7 +20,6 @@ export type BoardSprint = {
   name: string;
   start_date: string;
   end_date: string;
-  carried_over_at: string | null;
 };
 
 // Wraps boards so tasks can be dragged between them. The server rejects moves across projects.
@@ -52,15 +50,12 @@ export function SprintDnd({ children }: { children: React.ReactNode }) {
 }
 
 // One sprint as a checklist and a drop target; tasks stay live through Realtime.
-// sprintNames maps sprint id to name, for each task's origin label.
 export function SprintBoard({
   sprint,
   projectName,
-  sprintNames,
 }: {
   sprint: BoardSprint;
   projectName?: string;
-  sprintNames: Record<string, string>;
 }) {
   const tasks = useTasksLive(sprint.id);
   const { setNodeRef, isOver } = useDroppable({ id: sprint.id });
@@ -77,7 +72,6 @@ export function SprintBoard({
           {projectName && `${sprint.name}: `}
           {sprint.start_date} to {sprint.end_date}
         </p>
-        <CarryOverButton sprintId={sprint.id} carried={sprint.carried_over_at !== null} />
       </header>
       {tasks.offline && (
         <p role="status" className="rounded border border-amber-700 bg-amber-950 px-3 py-2 text-sm text-amber-200">
@@ -90,10 +84,7 @@ export function SprintBoard({
         <ul className="flex flex-col gap-2 break-words">
           {tasks.map((t) => (
             <li key={t.id}>
-              <TaskCard
-                task={t}
-                origin={t.origin_sprint_id && t.origin_sprint_id !== sprint.id ? sprintNames[t.origin_sprint_id] : undefined}
-              />
+              <TaskCard task={t} />
             </li>
           ))}
         </ul>

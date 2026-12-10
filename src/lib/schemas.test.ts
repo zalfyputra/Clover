@@ -56,19 +56,21 @@ describe("taskInput", () => {
       sprint_id,
       title: "T1",
       owner_id: "evil",
-      origin_sprint_id: "evil",
-      carried_from_task_id: "evil",
     });
     expect(result.success).toBe(true);
     expect(result.data?.story_points).toBe(0);
     expect(result.data).not.toHaveProperty("owner_id");
-    expect(result.data).not.toHaveProperty("origin_sprint_id");
-    expect(result.data).not.toHaveProperty("carried_from_task_id");
   });
 
   it("rejects a blank title and an unknown status", () => {
     expect(taskInput.safeParse({ sprint_id, title: " " }).success).toBe(false);
     expect(taskInput.safeParse({ sprint_id, title: "T", status: "open" }).success).toBe(false);
+  });
+
+  it("accepts only the four lowercase priority levels", () => {
+    expect(taskFields.safeParse({ title: "x", priority: "high" }).success).toBe(true);
+    expect(taskFields.safeParse({ title: "x", priority: "High" }).success).toBe(false);
+    expect(taskFields.safeParse({ title: "x", priority: "p1" }).success).toBe(false);
   });
 
   it("taskFields does not carry sprint_id", () => {
