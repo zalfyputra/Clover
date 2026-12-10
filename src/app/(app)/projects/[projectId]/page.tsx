@@ -1,16 +1,11 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SprintBoard, SprintDnd } from "@/components/SprintBoard";
-import { SprintForm } from "@/components/SprintForm";
 import { createServerClient } from "@/lib/supabase/server";
 
 export default function ProjectPage({ params }: PageProps<"/projects/[projectId]">) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-6 p-8">
-      <Link href="/" className="underline">
-        All projects
-      </Link>
       <Suspense fallback={<p>Loading…</p>}>
         <ProjectDetail params={params} />
       </Suspense>
@@ -51,7 +46,6 @@ async function ProjectDetail({ params }: { params: Promise<{ projectId: string }
           </SprintDnd>
         )}
       </section>
-      <SprintForm projectId={project.id} />
     </>
   );
 }

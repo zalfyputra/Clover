@@ -38,7 +38,7 @@ export function TaskCard({ task }: { task: Task }) {
         <TaskForm task={task} onDone={() => setEditing(false)} />
       ) : (
         <>
-          <h3 className={`font-medium ${task.status === "cancelled" ? "text-muted line-through" : ""}`}>
+          <h3 className={`font-medium ${task.status === "cancelled" ? "text-muted-foreground line-through" : ""}`}>
             {task.title}
           </h3>
           {task.description && <p>{task.description}</p>}

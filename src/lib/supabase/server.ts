@@ -1,8 +1,11 @@
 import { createServerClient as createSsrServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 
 export async function createServerClient() {
   const cookieStore = await cookies();
+  // supabase-js reads Date.now() (token expiry); mark the dynamic boundary so Cache Components does not flag it.
+  await io();
   return createSsrServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,

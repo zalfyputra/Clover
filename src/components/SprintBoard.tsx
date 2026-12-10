@@ -64,11 +64,11 @@ export function SprintBoard({
     <section
       ref={setNodeRef}
       aria-label={sprint.name}
-      className={`flex min-w-0 flex-col gap-3 rounded border p-4 ${isOver ? "border-accent" : ""}`}
+      className={`flex min-w-0 flex-col gap-3 rounded border p-4 ${isOver ? "border-primary" : ""}`}
     >
       <header className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold break-words">{projectName ?? sprint.name}</h2>
-        <p className="break-words text-sm text-muted">
+        <p className="break-words text-sm text-muted-foreground">
           {projectName && `${sprint.name}: `}
           {sprint.start_date} to {sprint.end_date}
         </p>
@@ -79,7 +79,7 @@ export function SprintBoard({
         </p>
       )}
       {tasks.length === 0 ? (
-        <p className="text-muted">No tasks in this sprint.</p>
+        <p className="text-muted-foreground">No tasks in this sprint.</p>
       ) : (
         <ul className="flex flex-col gap-2 break-words">
           {tasks.map((t) => (
@@ -90,7 +90,7 @@ export function SprintBoard({
         </ul>
       )}
       <details>
-        <summary className="cursor-pointer text-accent">Add task</summary>
+        <summary className="cursor-pointer text-ring">Add task</summary>
         <div className="pt-2">
           <TaskForm sprintId={sprint.id} />
         </div>

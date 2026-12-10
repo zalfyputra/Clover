@@ -47,7 +47,7 @@ export function CurrentSprints({ projects }: { projects: ProjectSprints[] }) {
         </>
       )}
       {idle.length > 0 && (
-        <p className="text-sm text-muted">No current sprint: {idle.map((p) => p.name).join(", ")}</p>
+        <p className="text-sm text-muted-foreground">No current sprint: {idle.map((p) => p.name).join(", ")}</p>
       )}
     </div>
   );

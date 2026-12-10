@@ -44,27 +44,38 @@ export async function deleteTestUser(user: TestUser) {
   await admin(`/auth/v1/admin/users/${user.id}`, { method: "DELETE" });
 }
 
+export const sidebar = (page: Page) => page.getByRole("navigation", { name: "Sidebar" });
+
 export async function signIn(page: Page, user: TestUser) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(user.email);
   await page.getByLabel("Password").fill(user.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  // Desktop shows the sidebar; below `md` only its "Open menu" button.
+  await expect(sidebar(page).or(page.getByRole("button", { name: "Open menu" })).filter({ visible: true })).toHaveCount(1);
 }
 
 export async function createProject(page: Page, name: string) {
-  await page.getByLabel("New project").fill(name);
-  await page.getByRole("button", { name: "Create project" }).click();
-  await page.getByRole("link", { name }).click();
+  await sidebar(page).getByRole("button", { name: "New project" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill(name);
+  await dialog.getByRole("button", { name: "Create project" }).click();
+  await expect(dialog).toBeHidden();
+  await sidebar(page).getByRole("link", { name, exact: true }).click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
 }
 
+// Adds the sprint to the project whose page (or sprint page) is open, as createProject leaves it.
 export async function createSprint(page: Page, name: string, start: string, end: string) {
-  await page.getByLabel("Sprint name").fill(name);
-  await page.getByLabel("Start date").fill(start);
-  await page.getByLabel("End date (inclusive)").fill(end);
-  await page.getByRole("button", { name: "Create sprint" }).click();
-  await expect(board(page, name)).toBeVisible();
+  const openProject = sidebar(page).getByRole("listitem").filter({ has: page.locator("[aria-current=page]") }).first();
+  await openProject.getByRole("button", { name: "New sprint" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Sprint name").fill(name);
+  await dialog.getByLabel("Start date").fill(start);
+  await dialog.getByLabel("End date (inclusive)").fill(end);
+  await dialog.getByRole("button", { name: "Create sprint" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(sidebar(page).getByRole("link", { name })).toBeVisible();
 }
 
 export const board = (page: Page, sprintName: string) =>
